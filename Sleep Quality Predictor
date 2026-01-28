@@ -1,0 +1,189 @@
+# ============================================
+# Sleep Quality Predictor - Major Project
+# ============================================
+
+import pandas as pd
+import numpy as np
+
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import LabelEncoder, StandardScaler
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import accuracy_score, classification_report
+
+
+# --------------------------------------------
+# 1. Load Dataset
+# --------------------------------------------
+df = pd.read_csv("Sleep_health_and_lifestyle_dataset.csv")
+
+print("Dataset Loaded Successfully")
+print(df.head())
+
+
+# --------------------------------------------
+# 2. Handle Missing Values
+# --------------------------------------------
+df["Sleep Disorder"] = df["Sleep Disorder"].fillna("None")
+
+
+# --------------------------------------------
+# 3. Encode Categorical Columns
+# --------------------------------------------
+label_encoders = {}
+
+categorical_columns = [
+    "Gender",
+    "Occupation",
+    "BMI Category",
+    "Blood Pressure",
+    "Sleep Disorder"
+]
+
+for col in categorical_columns:
+    encoder = LabelEncoder()
+    df[col] = encoder.fit_transform(df[col])
+    label_encoders[col] = encoder
+
+
+# --------------------------------------------
+# 4. Feature Selection
+# --------------------------------------------
+X = df.drop(columns=["Person ID", "Quality of Sleep"])
+y = df["Quality of Sleep"]
+
+
+# --------------------------------------------
+# 5. Train-Test Split
+# --------------------------------------------
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42
+)
+
+
+# --------------------------------------------
+# 6. Feature Scaling
+# --------------------------------------------
+scaler = StandardScaler()
+X_train = scaler.fit_transform(X_train)
+X_test = scaler.transform(X_test)
+
+
+# --------------------------------------------
+# 7. Train Model
+# --------------------------------------------
+model = RandomForestClassifier(
+    n_estimators=100,
+    random_state=42
+)
+
+model.fit(X_train, y_train)
+
+
+# --------------------------------------------
+# 8. Model Evaluation
+# --------------------------------------------
+y_pred = model.predict(X_test)
+
+print("\nModel Accuracy:", accuracy_score(y_test, y_pred))
+print("\nClassification Report:\n")
+print(classification_report(y_test, y_pred))
+
+
+# --------------------------------------------
+# 9. Prediction Function
+# --------------------------------------------
+def predict_sleep_quality(user_input):
+    user_df = pd.DataFrame([user_input])
+
+    for col in categorical_columns:
+        user_df[col] = label_encoders[col].transform(user_df[col])
+
+    user_scaled = scaler.transform(user_df)
+    prediction = model.predict(user_scaled)
+
+    return prediction[0]
+
+
+# --------------------------------------------
+# 10. Sleep Quality Label
+# --------------------------------------------
+def sleep_quality_label(score):
+    if score <= 5:
+        return "Poor"
+    elif score <= 7:
+        return "Average"
+    else:
+        return "Good"
+
+
+# --------------------------------------------
+# 11. Recommendation System
+# --------------------------------------------
+def sleep_recommendation(label):
+    if label == "Poor":
+        return (
+            "High stress and low activity detected. "
+            "Improve sleep routine, reduce stress, and increase exercise."
+        )
+    elif label == "Average":
+        return (
+            "Sleep quality is moderate. "
+            "Maintain consistency and improve physical activity."
+        )
+    else:
+        return (
+            "Healthy sleep pattern observed. "
+            "Continue current lifestyle habits."
+        )
+
+
+# --------------------------------------------
+# 12. Person 1 Input
+# --------------------------------------------
+person_1 = {
+    "Gender": "Female",
+    "Age": 29,
+    "Occupation": "Teacher",
+    "Sleep Duration": 6.5,
+    "Physical Activity Level": 45,
+    "Stress Level": 6,
+    "BMI Category": "Normal",
+    "Blood Pressure": "120/80",
+    "Heart Rate": 72,
+    "Daily Steps": 6500,
+    "Sleep Disorder": "None"
+}
+
+score1 = predict_sleep_quality(person_1)
+label1 = sleep_quality_label(score1)
+
+print("\n--- Person 1 Output ---")
+print("Sleep Quality Score:", score1)
+print("Sleep Quality Category:", label1)
+print("Recommendation:", sleep_recommendation(label1))
+
+
+# --------------------------------------------
+# 13. Person 2 Input (Different Output)
+# --------------------------------------------
+person_2 = {
+    "Gender": "Male",
+    "Age": 44,
+    "Occupation": "Sales Representative",
+    "Sleep Duration": 4.7,
+    "Physical Activity Level": 15,
+    "Stress Level": 9,
+    "BMI Category": "Overweight",
+    "Blood Pressure": "140/90",
+    "Heart Rate": 88,
+    "Daily Steps": 3200,
+    "Sleep Disorder": "Sleep Apnea"
+}
+
+score2 = predict_sleep_quality(person_2)
+label2 = sleep_quality_label(score2)
+
+print("\n--- Person 2 Output ---")
+print("Sleep Quality Score:", score2)
+print("Sleep Quality Category:", label2)
+print("Recommendation:", sleep_recommendation(label2))
